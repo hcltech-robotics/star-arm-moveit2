@@ -27,7 +27,9 @@ def teleop_node(context):
     if arm not in GRIPPER_CLOSED:
         raise RuntimeError(f"arm must be one of {sorted(GRIPPER_CLOSED)}, got {arm!r}")
     return [Node(package="starai_bringup", executable="teleop.py", output="screen",
-                 parameters=[{"follower_gripper_closed": GRIPPER_CLOSED[arm]}])]
+                 parameters=[{"follower_gripper_closed": GRIPPER_CLOSED[arm],
+                              "limit_grip": ParameterValue(LaunchConfiguration("limit_grip"),
+                                                           value_type=bool)}])]
 
 
 def generate_launch_description():
@@ -79,5 +81,8 @@ def generate_launch_description():
                               description="true: simulated joints for both arms"),
         DeclareLaunchArgument("use_moveit", default_value="false"),
         DeclareLaunchArgument("use_rviz", default_value="true"),
+        DeclareLaunchArgument("limit_grip", default_value="true",
+                              description="true: once the gripper is blocked on an object, hold "
+                                          "it there instead of squeezing at the power limit"),
         follower, *leader, OpaqueFunction(function=teleop_node),
     ])

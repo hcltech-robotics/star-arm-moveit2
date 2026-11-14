@@ -9,6 +9,7 @@ the Violin's zeros and directions match the followers.
 Safety: every follower command is rate-limited per joint. At start, and whenever the leader
 was silent, the follower first moves to the leader's pose at `approach_speed`, and follows
 at `max_speed` only once it has caught up. There is no collision checking.
+With `limit_grip` (default on), a gripper blocked on an object gets no further closing goals.
 """
 
 import math
@@ -40,6 +41,15 @@ def map_gripper(x, leader_open, leader_closed, follower_open, follower_closed):
     return follower_open + f * (follower_closed - follower_open)
 
 
+def hold_grip(goal, last_sent, measured, closed_sign, margin):
+    """True while the fingers are stuck on an object short of the last goal and the new goal
+    would not open them past where they are. Each new goal makes the driver push again at full
+    power (it re-grips on any command change), so a held grip gets no new goals."""
+    blocked = (last_sent - measured) * closed_sign > margin
+    releases = (goal - measured) * closed_sign < 0
+    return blocked and not releases
+
+
 class Teleop(Node):
 
     def __init__(self):
@@ -60,6 +70,12 @@ class Teleop(Node):
         self.g_follower = (p('follower_gripper_open', 0.0).value,
                            p('follower_gripper_closed', -0.03).value)
         self.g_deadband = p('gripper_deadband', 0.001).value    # m
+        # Stop sending closing goals once the fingers are blocked on an object: the driver
+        # then holds them there (low current) instead of pushing at its power limit.
+        self.limit_grip = p('limit_grip', True).value
+        self.g_block_margin = p('gripper_block_margin', 0.0015).value  # m short of goal
+        self.g_closed_sign = math.copysign(1.0, self.g_follower[1] - self.g_follower[0])
+        self.holding = False
 
         self.leader = {}
         self.leader_stamp = None
@@ -124,8 +140,17 @@ class Teleop(Node):
         self.pub.publish(traj)
 
         g = map_gripper(self.leader[self.gripper], *self.g_leader, *self.g_follower)
-        if self.synced and (self.last_gripper is None
-                            or abs(g - self.last_gripper) > self.g_deadband):
+        measured = self.follower.get(self.gripper)
+        holding = (self.limit_grip and self.last_gripper is not None and measured is not None
+                   and hold_grip(g, self.last_gripper, measured, self.g_closed_sign,
+                                 self.g_block_margin))
+        if holding != self.holding:
+            self.holding = holding
+            if holding:
+                self.get_logger().info(
+                    f'gripper blocked at {measured:.4f}: holding (open the trigger to release)')
+        if self.synced and not holding and (self.last_gripper is None
+                                            or abs(g - self.last_gripper) > self.g_deadband):
             if self.grip.server_is_ready():
                 goal = GripperCommand.Goal()
                 goal.command.position = g

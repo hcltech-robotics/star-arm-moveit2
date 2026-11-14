@@ -628,21 +628,36 @@ FashionStarSystem::return_type FashionStarSystem::read(
   const auto t1 = Clock::now();
   const double read_ms = std::chrono::duration<double, std::milli>(t1 - t0).count();
 
+  const Joint * failed = nullptr;
   for (size_t i = 0; i < joints_.size(); ++i) {
     auto & j = joints_[i];
     if (monitor_valid_[i]) {
+      if (j.misses > 0) {
+        RCLCPP_WARN(
+          logger_, "%s (id %d) replied again after %d missed reads", j.name.c_str(), j.id,
+          j.misses);
+      }
       apply_sample(j, monitor_[i], t1);
       j.misses = 0;
     } else if (++j.misses >= j.max_misses) {
-      RCLCPP_ERROR(
-        logger_, "%s (id %d) missed %d consecutive reads; stopping (bus %s)", j.name.c_str(),
-        j.id, j.misses, params_.port.c_str());
-      return return_type::ERROR;
+      failed = failed ? failed : &j;
     } else {
       RCLCPP_WARN_THROTTLE(
         logger_, steady_clock_, 1000, "%s (id %d) did not reply (%d in a row)", j.name.c_str(),
         j.id, j.misses);
     }
+  }
+  if (failed) {
+    // Name every silent servo: which ones drop together shows where on the bus it breaks.
+    std::ostringstream silent;
+    for (const auto & j : joints_) {
+      if (j.misses > 0) {silent << " " << j.name << "(" << j.misses << ")";}
+    }
+    RCLCPP_ERROR(
+      logger_, "%s (id %d) missed %d consecutive reads; stopping (bus %s). Silent now:%s",
+      failed->name.c_str(), failed->id, failed->misses, params_.port.c_str(),
+      silent.str().c_str());
+    return return_type::ERROR;
   }
 
   const double period_ms = period.seconds() * 1000.0;
