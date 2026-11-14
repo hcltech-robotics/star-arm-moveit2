@@ -4,6 +4,8 @@ Real arm (arm:=cello or arm:=viola):
     ros2 launch starai_bringup bringup.launch.py arm:=cello port:=/dev/ttyUSB0
 Simulated joints:
     ros2 launch starai_bringup bringup.launch.py arm:=viola use_mock_hardware:=true
+Wrist camera (Cello, Orbbec Gemini 305 on the printed mount):
+    ros2 launch starai_bringup bringup.launch.py arm:=cello with_camera:=true
 Simulated servo bus (exercises the real driver, no arm needed):
     ros2 run starai_hardware fake_fashionstar_bus.py --link /tmp/ttyFAKE &
     ros2 launch starai_bringup bringup.launch.py port:=/tmp/ttyFAKE
@@ -14,9 +16,11 @@ the servos through starai_hardware/FashionStarSystem.
 import os
 import xml.etree.ElementTree as ET
 
+from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, OpaqueFunction
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction
 from launch.conditions import IfCondition
+from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from moveit_configs_utils import MoveItConfigsBuilder
@@ -32,12 +36,18 @@ def launch_setup(context):
     use_mock = LaunchConfiguration("use_mock_hardware").perform(context)
     port = LaunchConfiguration("port").perform(context)
     baudrate = LaunchConfiguration("baudrate").perform(context)
+    with_camera = LaunchConfiguration("with_camera").perform(context)
+    if with_camera == "true" and arm != "cello":
+        raise RuntimeError("with_camera:=true: the camera mount exists only for the Cello")
 
     moveit_config = (
         MoveItConfigsBuilder(f"{arm}_description", package_name=f"{arm}_moveit_config")
         .robot_description(
-            mappings={"use_mock_hardware": use_mock, "port": port, "baudrate": baudrate}
+            mappings={"use_mock_hardware": use_mock, "port": port, "baudrate": baudrate,
+                      **({"with_camera": with_camera} if arm == "cello" else {})}
         )
+        .robot_description_semantic(
+            mappings={"with_camera": with_camera} if arm == "cello" else None)
         .to_moveit_configs()
     )
     controllers_yaml = str(moveit_config.package_path / "config" / "ros2_controllers.yaml")
@@ -107,6 +117,9 @@ def launch_setup(context):
     # MoveIt cannot plan from the stops (the folded arm counts as a self-collision).
     # Mock hardware starts at all zeros, too far to move, so it is skipped there.
     nodes = [robot_state_publisher, ros2_control_node, spawner, move_group, rviz]
+    if with_camera == "true":
+        nodes.append(IncludeLaunchDescription(PythonLaunchDescriptionSource(os.path.join(
+            get_package_share_directory("starai_bringup"), "launch", "camera.launch.py"))))
     startup_pose = LaunchConfiguration("startup_pose").perform(context)
     if startup_pose and use_mock != "true":
         srdf = ET.fromstring(
@@ -142,5 +155,7 @@ def generate_launch_description():
                         "within 15 deg of it ('' = stay put)"),
         DeclareLaunchArgument("use_moveit", default_value="true"),
         DeclareLaunchArgument("use_rviz", default_value="true"),
+        DeclareLaunchArgument("with_camera", default_value="false",
+                              description="true: Cello wrist camera (URDF + Orbbec driver)"),
         OpaqueFunction(function=launch_setup),
     ])

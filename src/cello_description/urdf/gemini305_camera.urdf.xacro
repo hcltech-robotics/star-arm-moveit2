@@ -1,0 +1,45 @@
+<?xml version="1.0"?>
+<!-- Orbbec Gemini 305 on the printed wrist mount (cad/gemini305_mount.py).
+     camera_mount: mount + camera body, meshes in link6 coordinates.
+     camera_link:  front glass center, x forward, z up (ROS camera_link convention). The Orbbec
+                   driver (camera_name:=camera) publishes its sensor frames below this frame.
+     The pose comes from the CAD model; calibrate it (hand-eye) for accurate point clouds. -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+    <xacro:macro name="gemini305_camera" params="parent">
+        <joint name="camera_mount_joint" type="fixed">
+            <parent link="${parent}"/>
+            <child link="camera_mount"/>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+        </joint>
+        <link name="camera_mount">
+            <visual>
+                <geometry>
+                    <mesh filename="package://cello_description/meshes/gemini305_mount.stl" scale="0.001 0.001 0.001"/>
+                </geometry>
+                <material name="mount_green"><color rgba="0.2 0.6 0.3 1"/></material>
+            </visual>
+            <visual>
+                <geometry>
+                    <mesh filename="package://cello_description/meshes/gemini305_body.stl" scale="0.001 0.001 0.001"/>
+                </geometry>
+                <material name="camera_black"><color rgba="0.1 0.1 0.1 1"/></material>
+            </visual>
+            <collision>
+                <geometry>
+                    <mesh filename="package://cello_description/meshes/gemini305_mount.stl" scale="0.001 0.001 0.001"/>
+                </geometry>
+            </collision>
+            <collision>
+                <geometry>
+                    <mesh filename="package://cello_description/meshes/gemini305_body.stl" scale="0.001 0.001 0.001"/>
+                </geometry>
+            </collision>
+        </link>
+        <joint name="camera_joint" type="fixed">
+            <parent link="camera_mount"/>
+            <child link="camera_link"/>
+            <origin xyz="-0.0004 -0.03825 -0.05725" rpy="0 -0.785398 1.570796"/>
+        </joint>
+        <link name="camera_link"/>
+    </xacro:macro>
+</robot>

@@ -7,9 +7,16 @@
     <xacro:arg name="use_mock_hardware" default="true" />
     <xacro:arg name="port" default="/dev/ttyUSB0" />
     <xacro:arg name="baudrate" default="1000000" />
+    <!-- true: Orbbec Gemini 305 on the printed wrist mount -->
+    <xacro:arg name="with_camera" default="false" />
 
     <!-- Import cello_description urdf file -->
     <xacro:include filename="$(find cello_description)/urdf/cello_description.urdf" />
+
+    <xacro:if value="$(arg with_camera)">
+        <xacro:include filename="$(find cello_description)/urdf/gemini305_camera.urdf.xacro" />
+        <xacro:gemini305_camera parent="link6"/>
+    </xacro:if>
 
     <!-- Import control_xacro -->
     <xacro:include filename="cello_description.ros2_control.xacro" />

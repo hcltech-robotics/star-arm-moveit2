@@ -43,6 +43,7 @@ def generate_launch_description():
             "startup_pose": "",  # teleop moves it to the leader's pose itself
             "use_moveit": LaunchConfiguration("use_moveit"),
             "use_rviz": LaunchConfiguration("use_rviz"),
+            "with_camera": LaunchConfiguration("with_camera"),
         }.items(),
     )
 
@@ -81,6 +82,8 @@ def generate_launch_description():
                               description="true: simulated joints for both arms"),
         DeclareLaunchArgument("use_moveit", default_value="false"),
         DeclareLaunchArgument("use_rviz", default_value="true"),
+        DeclareLaunchArgument("with_camera", default_value="false",
+                              description="true: Cello wrist camera (URDF + Orbbec driver)"),
         DeclareLaunchArgument("limit_grip", default_value="true",
                               description="true: once the gripper is blocked on an object, hold "
                                           "it there instead of squeezing at the power limit"),
