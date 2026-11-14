@@ -130,7 +130,8 @@ ros2 launch starai_bringup camera.launch.py   # driver only, next to a running b
 * `with_camera:=true` adds `camera_mount` (mount + camera, with collision geometry, so MoveIt
   plans around it) and `camera_link` (front glass, from the CAD model) to the Cello URDF and
   SRDF, and starts the Orbbec driver (`ros-jazzy-orbbec-camera`, `camera_name:=camera`).
-* Topics: `/camera/color/image_raw`, `/camera/depth/image_raw`, `/camera/depth/points`.
+* Topics: `/camera/color/image_raw`, `/camera/depth/image_raw`, `/camera/depth/points`, and
+  the RGB cloud `/camera/depth_registered/points` (`colored_cloud:=false` on camera.launch.py to skip it).
 * The driver needs the Orbbec udev rules that know the Gemini 305 (USB ID `2bc5:0840`):
   `sudo cp /opt/ros/jazzy/share/orbbec_camera/udev/99-obsensor-libusb.rules /etc/udev/rules.d/`,
   then `sudo udevadm control --reload && sudo udevadm trigger` and replug the camera.

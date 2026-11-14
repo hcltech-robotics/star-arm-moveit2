@@ -25,12 +25,17 @@ def generate_launch_description():
                               description="Camera serial number ('' = first one found)"),
         DeclareLaunchArgument("depth_registration", default_value="true",
                               description="Align depth to the color image"),
+        DeclareLaunchArgument("colored_cloud", default_value="true",
+                              description="Publish an RGB point cloud on "
+                                          "/camera/depth_registered/points (needs "
+                                          "depth_registration)"),
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(orbbec),
             launch_arguments={
                 "camera_name": "camera",  # frames camera_link, ... must match the URDF
                 "serial_number": LaunchConfiguration("camera_serial"),
                 "depth_registration": LaunchConfiguration("depth_registration"),
+                "enable_colored_point_cloud": LaunchConfiguration("colored_cloud"),
             }.items(),
         ),
     ])
