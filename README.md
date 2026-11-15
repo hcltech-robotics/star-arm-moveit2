@@ -115,6 +115,19 @@ ros2 launch starai_bringup teleop.launch.py arm:=cello follower_port:=/dev/ttyUS
 Use a stable device name per arm (udev rule, see the driver README) so the leader and
 follower ports don't swap.
 
+### Record and replay
+
+```bash
+ros2 bag record -o bags/teleop_$(date +%Y%m%d_%H%M%S) /violin/joint_states /joint_states \
+  /arm_controller/joint_trajectory /tf /tf_static /robot_description \
+  /camera/color/image_raw /camera/color/camera_info /camera/depth/image_raw /camera/depth/camera_info
+ros2 launch starai_bringup replay.launch.py bag:=bags/teleop_20261115_102903 arm:=cello
+```
+
+Replay runs teleop without the Violin and plays only `/violin/joint_states` (after `delay`,
+default 5 s), so the follower moves as it did live. `rate:=0.5` plays at half speed. Put
+objects back where they were: nothing checks that a grasp succeeded.
+
 ## Wrist camera (Cello)
 
 An Orbbec Gemini 305 on a printed mount glued to the gripper housing (link6). The mount is

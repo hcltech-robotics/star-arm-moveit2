@@ -11,7 +11,9 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction
+from launch.actions import (DeclareLaunchArgument, GroupAction, IncludeLaunchDescription,
+                            OpaqueFunction)
+from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import Command, LaunchConfiguration
 from launch_ros.actions import Node
@@ -87,5 +89,9 @@ def generate_launch_description():
         DeclareLaunchArgument("limit_grip", default_value="true",
                               description="true: once the gripper is blocked on an object, hold "
                                           "it there instead of squeezing at the power limit"),
-        follower, *leader, OpaqueFunction(function=teleop_node),
+        DeclareLaunchArgument("with_leader", default_value="true",
+                              description="false: no Violin; something else publishes "
+                                          "/violin/joint_states (replay.launch.py)"),
+        follower, GroupAction(leader, condition=IfCondition(LaunchConfiguration("with_leader"))),
+        OpaqueFunction(function=teleop_node),
     ])
