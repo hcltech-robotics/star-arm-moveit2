@@ -156,6 +156,9 @@ bool FashionStarSystem::parse_params(std::string & error)
     !get_number(hp, "t_dec_ms", p.t_dec_ms, error, 0, 10000) ||
     !get_number(hp, "power_mw", p.power_mw, error, 0, 65535) ||
     !get_number(hp, "hold_power_mw", p.hold_power_mw, error, 0, 65535) ||
+    !get_number(hp, "derate_start_c", p.derate_start_c, error, 0.0, 120.0) ||
+    !get_number(hp, "derate_end_c", p.derate_end_c, error, 0.0, 120.0) ||
+    !get_number(hp, "derate_power_mw", p.derate_power_mw, error, 0, 65535) ||
     !get_number(hp, "read_timeout_ms", p.read_timeout_ms, error, 1, 100) ||
     !get_number(hp, "max_consecutive_misses", p.max_consecutive_misses, error, 1, 1000) ||
     !get_number(hp, "velocity_filter_hz", p.velocity_filter_hz, error, 0.1, 1000) ||
@@ -480,7 +483,7 @@ FashionStarSystem::CallbackReturn FashionStarSystem::on_activate(const rclcpp_li
     const int32_t goal = static_cast<int32_t>(std::lround(j.servo_deg * 10.0));
     velocity_targets_.push_back(
       {j.id, goal, static_cast<uint16_t>(params_.min_speed_dps * 10.0), params_.t_acc_ms,
-        params_.t_dec_ms, j.power_mw});
+        params_.t_dec_ms, power_now(j)});
   }
   if (!bus_.write_sync_velocity(velocity_targets_)) {
     RCLCPP_ERROR(logger_, "Failed to send hold command");
@@ -586,6 +589,19 @@ void FashionStarSystem::apply_sample(Joint & j, const fsus::MonitorData & m, Clo
   j.temperature = m.temperature_c();
   j.status = m.status;
   log_status_change(j, m.status);
+}
+
+uint16_t FashionStarSystem::power_now(const Joint & j)
+{
+  const uint16_t p = derated_power(
+    j.power_mw, params_.derate_power_mw, j.temperature, params_.derate_start_c,
+    params_.derate_end_c);
+  if (p < j.power_mw) {
+    RCLCPP_WARN_THROTTLE(
+      logger_, steady_clock_, 5000, "%s (id %d) at %.1fC: power limit lowered to %u mW",
+      j.name.c_str(), j.id, j.temperature, p);
+  }
+  return p;
 }
 
 void FashionStarSystem::log_status_change(Joint & j, uint8_t status)
@@ -749,7 +765,7 @@ void FashionStarSystem::fill_targets(double period_s, Clock::time_point now)
     const int32_t goal_ddeg = static_cast<int32_t>(std::lround(goal_deg * 10.0));
     velocity_targets_.push_back(
       {j.id, goal_ddeg, static_cast<uint16_t>(std::lround(g.speed_dps * 10.0)), params_.t_acc_ms,
-        params_.t_dec_ms, j.power_mw});
+        params_.t_dec_ms, power_now(j)});
     target_joint_.push_back(i);
     j.last_goal_deg = goal_deg;
   }

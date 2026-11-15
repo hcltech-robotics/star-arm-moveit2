@@ -15,12 +15,14 @@
 
         <ros2_control name="${name}" type="system">
             <xacro:fashionstar_hardware use_mock_hardware="${use_mock_hardware}" port="${port}" baudrate="${baudrate}"/>
-            <xacro:fashionstar_joint name="joint1" id="0" lower="-2.27" upper="2.27" initial_value="${initial_positions['joint1']}"/>
-            <xacro:fashionstar_joint name="joint2" id="1" lower="-1.585" upper="1.57" initial_value="${initial_positions['joint2']}"/>
-            <xacro:fashionstar_joint name="joint3" id="2" lower="-1.57" upper="1.585" initial_value="${initial_positions['joint3']}"/>
-            <xacro:fashionstar_joint name="joint4" id="3" lower="-3.14" upper="3.14" initial_value="${initial_positions['joint4']}"/>
-            <xacro:fashionstar_joint name="joint5" id="4" lower="-1.57" upper="1.57" initial_value="${initial_positions['joint5']}"/>
-            <xacro:fashionstar_joint name="joint6" id="5" lower="-3.14" upper="3.14" initial_value="${initial_positions['joint6']}"/>
+            <!-- A servo at its power limit (OVER_POWER, hard contact) silences the bus for ~0.1 s (9 reads measured): allow 0.15 s.
+                 15 W (servo protection: 30 W) so hard contact trips it less; derated when hot. -->
+            <xacro:fashionstar_joint name="joint1" id="0" lower="-2.27" upper="2.27" initial_value="${initial_positions['joint1']}" max_misses="15" power_mw="15000"/>
+            <xacro:fashionstar_joint name="joint2" id="1" lower="-1.585" upper="1.57" initial_value="${initial_positions['joint2']}" max_misses="15" power_mw="15000"/>
+            <xacro:fashionstar_joint name="joint3" id="2" lower="-1.57" upper="1.585" initial_value="${initial_positions['joint3']}" max_misses="15" power_mw="15000"/>
+            <xacro:fashionstar_joint name="joint4" id="3" lower="-3.14" upper="3.14" initial_value="${initial_positions['joint4']}" max_misses="15" power_mw="15000"/>
+            <xacro:fashionstar_joint name="joint5" id="4" lower="-1.57" upper="1.57" initial_value="${initial_positions['joint5']}" max_misses="15" power_mw="15000"/>
+            <xacro:fashionstar_joint name="joint6" id="5" lower="-3.14" upper="3.14" initial_value="${initial_positions['joint6']}" max_misses="15" power_mw="15000"/>
             <xacro:fashionstar_gripper name="joint7_left" id="6" lower="-0.026" scale="0.000261" offset_deg="100"
                                        initial_value="${initial_positions['joint7_left']}"/>
         </ros2_control>

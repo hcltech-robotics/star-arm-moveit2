@@ -177,3 +177,13 @@ TEST(ServoGoal, GripperThatReachesItsGoalIsNotSqueezed)
   }
   EXPECT_DOUBLE_EQ(grip_squeeze(0.0, 47.0, 0.0, 0.01, 0.0, 0.2, at), 47.0);
 }
+
+TEST(DeratedPower, LowersLinearlyWithTemperature)
+{
+  using starai_hardware::derated_power;
+  EXPECT_EQ(derated_power(15000, 8000, 30.0, 45.0, 60.0), 15000);  // cool: full power
+  EXPECT_EQ(derated_power(15000, 8000, 52.5, 45.0, 60.0), 11500);  // halfway
+  EXPECT_EQ(derated_power(15000, 8000, 60.0, 45.0, 60.0), 8000);
+  EXPECT_EQ(derated_power(15000, 8000, 80.0, 45.0, 60.0), 8000);   // floor beyond end
+  EXPECT_EQ(derated_power(1000, 8000, 80.0, 45.0, 60.0), 1000);    // gripper: untouched
+}

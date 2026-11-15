@@ -89,6 +89,9 @@ private:
     uint16_t t_dec_ms = 20;
     uint16_t power_mw = 8000;         // default per-joint power limit sent with commands
     uint16_t hold_power_mw = 8000;    // power used by "hold" stop commands
+    double derate_start_c = 45.0;     // above this servo temperature power_mw is lowered...
+    double derate_end_c = 60.0;       // ...reaching derate_power_mw here
+    uint16_t derate_power_mw = 8000;
     double read_timeout_ms = 8.0;
     int max_consecutive_misses = 5;   // per servo; exceeded -> read() returns ERROR
     double velocity_filter_hz = 15.0;
@@ -152,6 +155,7 @@ private:
   void apply_sample(Joint & j, const fsus::MonitorData & m, Clock::time_point stamp);
   void stop_all(StopBehavior behavior);
   void log_status_change(Joint & j, uint8_t status);
+  uint16_t power_now(const Joint & j);  // power_mw, derated by temperature
   void fill_targets(double period_s, Clock::time_point now);
 
   rclcpp::Logger logger_ = rclcpp::get_logger("FashionStarSystem");

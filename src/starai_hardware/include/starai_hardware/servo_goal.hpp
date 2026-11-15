@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 
 namespace starai_hardware
 {
@@ -149,6 +150,16 @@ inline double grip_squeeze(
   s.active = true;
   s.goal_deg = measured_deg + std::copysign(squeeze_deg, gap);
   return s.goal_deg;
+}
+
+// Thermal derating: full power_mw up to start_c, then linearly down to floor_mw at end_c
+// and beyond. A joint already at or below floor_mw is left alone.
+inline uint16_t derated_power(
+  uint16_t power_mw, uint16_t floor_mw, double temp_c, double start_c, double end_c)
+{
+  if (power_mw <= floor_mw || temp_c <= start_c) {return power_mw;}
+  const double f = end_c > start_c ? std::min(1.0, (temp_c - start_c) / (end_c - start_c)) : 1.0;
+  return static_cast<uint16_t>(std::lround(power_mw - f * (power_mw - floor_mw)));
 }
 
 }  // namespace starai_hardware

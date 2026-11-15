@@ -29,6 +29,11 @@
                 <param name="max_speed_dps">300.0</param>
                 <param name="power_mw">8000</param>
                 <param name="hold_power_mw">8000</param>
+                <!-- Hot servos get less power: joints above derate_power_mw are
+                     lowered linearly from derate_start_c to derate_power_mw at derate_end_c. -->
+                <param name="derate_start_c">45</param>
+                <param name="derate_end_c">60</param>
+                <param name="derate_power_mw">8000</param>
                 <param name="read_timeout_ms">8</param>
                 <param name="max_consecutive_misses">5</param>
                 <param name="velocity_filter_hz">15.0</param>
@@ -42,7 +47,7 @@
     </xacro:macro>
 
     <xacro:macro name="fashionstar_joint"
-                 params="name id lower upper initial_value read_only:=false scale:=${pi/180} offset_deg:=0 max_misses:=0">
+                 params="name id lower upper initial_value read_only:=false scale:=${pi/180} offset_deg:=0 max_misses:=0 power_mw:=0">
         <joint name="${name}">
             <param name="id">${id}</param>
             <param name="scale">${scale}</param>
@@ -50,6 +55,10 @@
             <!-- 0 = use the hardware-wide max_consecutive_misses -->
             <xacro:if value="${max_misses}">
                 <param name="max_consecutive_misses">${max_misses}</param>
+            </xacro:if>
+            <!-- 0 = use the hardware-wide power_mw -->
+            <xacro:if value="${power_mw}">
+                <param name="power_mw">${power_mw}</param>
             </xacro:if>
             <xacro:unless value="${read_only}">
                 <command_interface name="position">
