@@ -177,3 +177,43 @@ TEST(ServoGoal, GripperThatReachesItsGoalIsNotSqueezed)
   }
   EXPECT_DOUBLE_EQ(grip_squeeze(0.0, 47.0, 0.0, 0.01, 0.0, 0.2, at), 47.0);
 }
+
+TEST(ServoGoal, MinLeadKeepsASlowGoalPastTheServoDeadband)
+{
+  // Setpoint creeping at 2.5 deg/s: v * lead is 0.075 deg, inside a servo's deadband.
+  const double q = 0.2, v = 2.5 * kDeg;
+  const auto off = compute_servo_goal(q, v, q / kDeg, kArm, kLead, kLead, 2.0, 360.0);
+  const auto on = compute_servo_goal(q, v, q / kDeg, kArm, kLead, kLead, 2.0, 360.0, 1.0);
+  EXPECT_NEAR(off.goal_deg - q / kDeg, 2.5 * kLead, 1e-9);  // 0 = the law as before
+  EXPECT_NEAR(on.goal_deg - q / kDeg, 1.0, 1e-9);
+  EXPECT_DOUBLE_EQ(on.speed_dps, off.speed_dps);  // aimed further, not driven faster
+  // Moving the other way: the goal is 1 deg below the setpoint.
+  const auto down = compute_servo_goal(q, -v, q / kDeg, kArm, kLead, kLead, 2.0, 360.0, 1.0);
+  EXPECT_NEAR(down.goal_deg - q / kDeg, -1.0, 1e-9);
+}
+
+TEST(ServoGoal, MinLeadLeavesAStillSetpointAndAFastGoalAlone)
+{
+  const double q = 0.2;
+  const auto still =
+    compute_servo_goal(q, 0.0, q / kDeg - 0.5, kArm, kLead, kLead, 2.0, 360.0, 1.0);
+  EXPECT_NEAR(still.goal_deg, q / kDeg, 1e-9);  // stopping: aimed at the setpoint itself
+  // Fast: v * lead (1.72 deg) is already past min_lead.
+  const auto fast = compute_servo_goal(q, 1.0, q / kDeg, kArm, kLead, kLead, 2.0, 360.0, 1.0);
+  EXPECT_NEAR(fast.goal_deg, (q + 1.0 * kLead) / kDeg, 1e-9);
+}
+
+TEST(ServoGoal, MinLeadStaysInsideTheLimitsAndFollowsAMirroredJoint)
+{
+  // 0.5 deg below the upper limit, moving up slowly: the goal stops at the limit.
+  const double q = 1.0 - 0.5 * kDeg, v = 2.0 * kDeg;
+  const auto g = compute_servo_goal(q, v, q / kDeg, kArm, kLead, kLead, 2.0, 360.0, 1.0);
+  EXPECT_NEAR(g.goal_deg, 1.0 / kDeg, 1e-9);
+  // A joint mounted backwards (negative scale) with an offset: the lead is in servo degrees,
+  // in the direction the servo turns (joint up = servo down).
+  const JointMap mirrored{-kDeg, 30.0, -1.0, 1.0};
+  const double qm = 0.1, vm = 2.0 * kDeg;
+  const double set_m = qm / -kDeg + 30.0;
+  const auto gm = compute_servo_goal(qm, vm, set_m, mirrored, kLead, kLead, 2.0, 360.0, 1.0);
+  EXPECT_NEAR(gm.goal_deg - set_m, -1.0, 1e-9);
+}

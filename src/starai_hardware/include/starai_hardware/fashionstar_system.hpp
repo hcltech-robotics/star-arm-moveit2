@@ -80,6 +80,7 @@ private:
     int baudrate = 1000000;
     double lead_time = 0.1;           // s, how far ahead of the setpoint the servo is aimed
     double correction_time = 0.1;     // s, time to close a setpoint-to-measured gap
+    double min_lead_deg = 0.0;        // servo deg a moving goal stays ahead at least; 0 = off
     double trim_time = 1.0;           // s, gravity trim time constant; 0 = off
     double trim_deadband_deg = 0.2;   // errors within this are not trimmed
     double trim_max_deg = 3.0;        // trim limit per joint

@@ -57,6 +57,10 @@ Every control cycle (100 Hz by default):
   last part of a move a short lead keeps the goal within one encoder step of the servo,
   so it moves in visible stop-go steps. On the Cello, 30 -> 100 ms cut the mean tracking
   lag from ~1 deg to ~0.2-0.35 deg with no added overshoot.
+  A servo whose own position deadband is wider than `v * lead_time` still stops and goes at
+  low speed (the Viola: 61-73 % of a slow joint's move standing still at 2-3 deg/s).
+  `min_lead_deg` keeps a moving goal at least that far ahead; the speed stays the
+  setpoint's, so the servo is aimed further, not driven faster.
   Holding joints are not re-sent: a re-sent goal makes a gravity-loaded servo correct
   its sag and settle back, a visible twitch. A holding joint is re-sent only if it drifts
   more than `hold_tolerance_deg` off its goal (a lost frame, or the arm was pushed).
@@ -106,6 +110,7 @@ Hardware (`<hardware><param>`):
 | `port` | `/dev/ttyUSB0` | serial device |
 | `baudrate` | `1000000` | bus baud rate |
 | `lead_time` | `0.1` | s the servo is aimed ahead. Raise if slow motion stutters, lower if it overshoots |
+| `min_lead_deg` | `0` | servo deg a moving goal stays ahead of the setpoint at least, past the servo's own deadband: slow motion stops and goes without it (`lead_time` alone aims a fraction of a degree ahead). `0` = off; the macro's `min_lead_deg` argument |
 | `correction_time` | `0.1` | s to close a gap between setpoint and measured angle (0.2 made slow moves rougher on the Cello) |
 | `trim_time` | `1.0` | s, gravity trim time constant; `0` turns it off |
 | `trim_deadband_deg`, `trim_max_deg` | `0.2`, `3.0` | errors within the deadband are not trimmed; trim limit per joint |
