@@ -11,7 +11,7 @@
 -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
 
-    <xacro:macro name="fashionstar_hardware" params="use_mock_hardware port baudrate">
+    <xacro:macro name="fashionstar_hardware" params="use_mock_hardware port baudrate min_lead_deg:=0.0">
         <hardware>
             <xacro:if value="${use_mock_hardware}">
                 <plugin>mock_components/GenericSystem</plugin>
@@ -23,6 +23,10 @@
                 <!-- How far ahead of the setpoint the servos are aimed. Raise if slow
                      motion stutters, lower if it overshoots. -->
                 <param name="lead_time">0.1</param>
+                <!-- Servo degrees a moving goal stays ahead of the setpoint at least: past the
+                     servos' own position deadband, so slow motion does not stop and go.
+                     0 = off (the goal only lead_time ahead). -->
+                <param name="min_lead_deg">${min_lead_deg}</param>
                 <param name="t_acc_ms">20</param>
                 <param name="t_dec_ms">20</param>
                 <param name="min_speed_dps">2.0</param>

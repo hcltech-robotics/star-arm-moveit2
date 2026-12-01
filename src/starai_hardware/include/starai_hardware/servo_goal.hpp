@@ -42,18 +42,32 @@ inline bool outside_limits(double q, const JointMap & m, double margin_deg)
 // Aims the servo `lead` seconds ahead of the setpoint (q, v in joint units). The cruise
 // speed is the setpoint speed plus a correction that closes the gap between setpoint and
 // measured angle in `correction_time`: a lagging servo speeds up, a leading one slows down.
+//
+// `min_lead_deg` (0 = off): while the setpoint moves, the goal is at least this far ahead of it
+// (servo degrees, in the direction of motion, within the limits). At low speed `v * lead` is a
+// fraction of a degree, inside the servo's own position deadband: the servo counts itself
+// arrived, stops, falls behind and jumps, a stop-and-go that grows as the speed falls (#345 in
+// hcltech-robotics/manipulation_ws). The speed stays the setpoint's own plus the correction,
+// so a goal further ahead changes where the servo is aimed, not how fast it goes.
+constexpr double kMovingDps = 0.05;  // servo deg/s; a setpoint slower than this is still
+
 inline ServoGoal compute_servo_goal(
   double q, double v, double measured_deg, const JointMap & m, double lead,
-  double correction_time, double min_speed_dps, double max_speed_dps)
+  double correction_time, double min_speed_dps, double max_speed_dps, double min_lead_deg = 0.0)
 {
   const double q_set = clamp_to_limits(q, m);
   const double set_deg = q_set / m.scale + m.offset_deg;
-  const double goal_deg = clamp_to_limits(q_set + v * lead, m) / m.scale + m.offset_deg;
+  double goal_deg = clamp_to_limits(q_set + v * lead, m) / m.scale + m.offset_deg;
   const double ahead = goal_deg - set_deg;  // feedforward travel during `lead`
   const double gap = set_deg - measured_deg;
   const double speed = ahead == 0.0 ?
     std::abs(gap) / correction_time :
     std::abs(ahead) / lead + (ahead > 0 ? gap : -gap) / correction_time;
+  const double v_servo = v / m.scale;  // servo deg/s
+  if (min_lead_deg > 0.0 && std::abs(v_servo) > kMovingDps && std::abs(ahead) < min_lead_deg) {
+    const double far = set_deg + std::copysign(min_lead_deg, v_servo);
+    goal_deg = clamp_to_limits((far - m.offset_deg) * m.scale, m) / m.scale + m.offset_deg;
+  }
   return {goal_deg, std::clamp(speed, min_speed_dps, max_speed_dps)};
 }
 

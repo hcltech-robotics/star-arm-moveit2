@@ -134,8 +134,9 @@ FashionStarSystem::CallbackReturn FashionStarSystem::init_from_info()
        << (j.feedforward ? "" : " (no feedforward)");
   }
   RCLCPP_INFO(
-    logger_, "Fashion Star bus on %s @ %d baud, lead=%.0fms%s", params_.port.c_str(),
-    params_.baudrate, params_.lead_time * 1000.0, os.str().c_str());
+    logger_, "Fashion Star bus on %s @ %d baud, lead=%.0fms min_lead=%.2fdeg%s",
+    params_.port.c_str(), params_.baudrate, params_.lead_time * 1000.0, params_.min_lead_deg,
+    os.str().c_str());
   return CallbackReturn::SUCCESS;
 }
 
@@ -147,6 +148,7 @@ bool FashionStarSystem::parse_params(std::string & error)
   if (!get_number(hp, "baudrate", p.baudrate, error, 9600, 4000000) ||
     !get_number(hp, "lead_time", p.lead_time, error, 0.005, 0.5) ||
     !get_number(hp, "correction_time", p.correction_time, error, 0.005, 5.0) ||
+    !get_number(hp, "min_lead_deg", p.min_lead_deg, error, 0.0, 5.0) ||
     !get_number(hp, "trim_time", p.trim_time, error, 0.0, 60.0) ||
     !get_number(hp, "trim_deadband_deg", p.trim_deadband_deg, error, 0.0, 5.0) ||
     !get_number(hp, "trim_max_deg", p.trim_max_deg, error, 0.0, 20.0) ||
@@ -706,7 +708,8 @@ void FashionStarSystem::fill_targets(double period_s, Clock::time_point now)
     // measurement alike, so the speed law sees the trimmed gap.
     const ServoGoal g = compute_servo_goal(
       q, v, j.servo_deg - j.trim_deg, map, lead,
-      j.feedforward ? params_.correction_time : lead, params_.min_speed_dps, j.max_speed_dps);
+      j.feedforward ? params_.correction_time : lead, params_.min_speed_dps, j.max_speed_dps,
+      j.feedforward ? params_.min_lead_deg : 0.0);
     double goal_deg =
       clamp_to_limits(j.to_joint(g.goal_deg + j.trim_deg), map) / j.scale + j.offset_deg;
     if (!j.feedforward) {
