@@ -46,7 +46,7 @@
     </xacro:macro>
 
     <xacro:macro name="fashionstar_joint"
-                 params="name id lower upper initial_value read_only:=false scale:=${pi/180} offset_deg:=0">
+                 params="name id lower upper initial_value read_only:=false scale:=${pi/180} offset_deg:=0 debug_interfaces:=false">
         <joint name="${name}">
             <param name="id">${id}</param>
             <param name="scale">${scale}</param>
@@ -65,6 +65,16 @@
             <!-- diagnostics, published on /dynamic_joint_states -->
             <state_interface name="current"/>
             <state_interface name="temperature"/>
+            <!-- observation only, off by default: this cycle's servo command (servo deg, deg/s),
+                 to see what the driver sends next to what the servo does -->
+            <xacro:if value="${debug_interfaces}">
+                <state_interface name="servo_setpoint"/>
+                <state_interface name="servo_goal"/>
+                <state_interface name="servo_speed"/>
+                <state_interface name="servo_sent"/>
+                <state_interface name="servo_trim"/>
+                <state_interface name="servo_measured"/>
+            </xacro:if>
         </joint>
     </xacro:macro>
 

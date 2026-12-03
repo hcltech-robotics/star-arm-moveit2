@@ -267,7 +267,10 @@ bool FashionStarSystem::parse_params(std::string & error)
     for (const auto & si : ji.state_interfaces) {
       static const std::vector<std::string> kSupported = {
         hardware_interface::HW_IF_POSITION, hardware_interface::HW_IF_VELOCITY, "current",
-        "voltage", "temperature", "status"};
+        "voltage", "temperature", "status",
+        // observation only (#345 in hcltech-robotics/manipulation_ws): what write() sends
+        "servo_setpoint", "servo_goal", "servo_speed", "servo_sent", "servo_trim",
+        "servo_measured"};
       if (std::find(kSupported.begin(), kSupported.end(), si.name) == kSupported.end()) {
         error = "joint '" + ji.name + "': unsupported state interface '" + si.name + "'";
         return false;
@@ -316,6 +319,12 @@ std::vector<hardware_interface::StateInterface> FashionStarSystem::export_state_
       else if (si.name == "voltage") ptr = &j.voltage;
       else if (si.name == "temperature") ptr = &j.temperature;
       else if (si.name == "status") ptr = &j.status;
+      else if (si.name == "servo_setpoint") ptr = &j.dbg_setpoint_deg;
+      else if (si.name == "servo_goal") ptr = &j.dbg_goal_deg;
+      else if (si.name == "servo_speed") ptr = &j.dbg_speed_dps;
+      else if (si.name == "servo_sent") ptr = &j.dbg_sent;
+      else if (si.name == "servo_trim") ptr = &j.dbg_trim_deg;
+      else if (si.name == "servo_measured") ptr = &j.dbg_measured_deg;
       if (ptr) {
         out.emplace_back(j.name, si.name, ptr);
       }
@@ -672,6 +681,7 @@ void FashionStarSystem::fill_targets(double period_s, Clock::time_point now)
 
   for (size_t i = 0; i < joints_.size(); ++i) {
     auto & j = joints_[i];
+    j.dbg_sent = 0.0;
     if (!std::isfinite(j.cmd_pos)) {
       j.have_prev_cmd = false;
       continue;  // no controller is commanding this joint
@@ -723,6 +733,14 @@ void FashionStarSystem::fill_targets(double period_s, Clock::time_point now)
       }
     }
 
+    // Observation only: what this cycle computed, whether or not it is sent.
+    const uint16_t speed_dds = static_cast<uint16_t>(std::lround(g.speed_dps * 10.0));
+    j.dbg_setpoint_deg = q / j.scale + j.offset_deg;
+    j.dbg_goal_deg = goal_deg;
+    j.dbg_speed_dps = speed_dds / 10.0;
+    j.dbg_trim_deg = j.trim_deg;
+    j.dbg_measured_deg = j.servo_deg;
+
     const bool goal_moved = !j.sent_once ||
       std::abs(v / j.scale) > 0.5 ||  // > 0.5 deg/s
       std::abs(goal_deg - j.last_goal_deg) > params_.goal_deadband_deg;
@@ -736,9 +754,9 @@ void FashionStarSystem::fill_targets(double period_s, Clock::time_point now)
 
     const int32_t goal_ddeg = static_cast<int32_t>(std::lround(goal_deg * 10.0));
     velocity_targets_.push_back(
-      {j.id, goal_ddeg, static_cast<uint16_t>(std::lround(g.speed_dps * 10.0)), params_.t_acc_ms,
-        params_.t_dec_ms, j.power_mw});
+      {j.id, goal_ddeg, speed_dds, params_.t_acc_ms, params_.t_dec_ms, j.power_mw});
     target_joint_.push_back(i);
+    j.dbg_sent = 1.0;
     j.last_goal_deg = goal_deg;
   }
 }

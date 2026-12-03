@@ -127,6 +127,18 @@ Hardware (`<hardware><param>`):
 | `shutdown_behavior` | `hold` | same options as above |
 | `error_behavior` | `hold` | same options as above |
 
+**Observing the servo command.** `fashionstar_joint`'s `debug_interfaces:=true` declares six more
+state interfaces on that joint, published on `/dynamic_joint_states` by the joint state
+broadcaster. They show what `write()` computed this cycle, in servo degrees and deg/s:
+- `servo_setpoint`: the controller's setpoint;
+- `servo_goal`: the goal, after the trim and the gripper squeeze;
+- `servo_speed`: the cruise speed, as rounded for the bus;
+- `servo_sent`: `1` if a frame went to the servo this cycle, `0` if the joint was skipped;
+- `servo_trim`: the gravity trim;
+- `servo_measured`: the measured angle the law used.
+
+They only observe and change nothing that is sent. They are off by default.
+
 Joint (`<joint><param>`): `id` (required), `scale` (joint units per servo degree,
 default π/180, negative to invert), `offset_deg` (servo angle at joint zero),
 `max_speed_dps`, `power_mw`, `max_consecutive_misses`, `feedforward` (`false` for step-commanded joints such as grippers),

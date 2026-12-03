@@ -123,6 +123,13 @@ private:
     double voltage = 0.0;      // V
     double temperature = 0.0;  // degC
     double status = 0.0;       // raw status bits
+    // Exported only when declared (observation, #345): this cycle's servo command, servo deg
+    double dbg_setpoint_deg = 0.0;  // the controller's setpoint
+    double dbg_goal_deg = 0.0;      // the goal computed (after trim and squeeze)
+    double dbg_speed_dps = 0.0;     // the cruise speed, as rounded for the bus
+    double dbg_sent = 0.0;          // 1 = a frame went to this servo this cycle
+    double dbg_trim_deg = 0.0;      // the gravity trim
+    double dbg_measured_deg = 0.0;  // the measured angle the law used
     // Exported commands
     double cmd_pos = 0.0;
     double cmd_vel = 0.0;
