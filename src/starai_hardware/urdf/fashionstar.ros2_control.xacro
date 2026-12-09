@@ -11,7 +11,7 @@
 -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
 
-    <xacro:macro name="fashionstar_hardware" params="use_mock_hardware port baudrate min_lead_deg:=0.0">
+    <xacro:macro name="fashionstar_hardware" params="use_mock_hardware port baudrate min_lead_deg:=0.0 min_speed_dps:=2.0">
         <hardware>
             <xacro:if value="${use_mock_hardware}">
                 <plugin>mock_components/GenericSystem</plugin>
@@ -29,7 +29,9 @@
                 <param name="min_lead_deg">${min_lead_deg}</param>
                 <param name="t_acc_ms">20</param>
                 <param name="t_dec_ms">20</param>
-                <param name="min_speed_dps">2.0</param>
+                <!-- The slowest cruise speed sent (servo deg/s). A loaded servo commanded slower may not
+                     move at all, then jumps (#345 in hcltech-robotics/manipulation_ws). -->
+                <param name="min_speed_dps">${min_speed_dps}</param>
                 <param name="max_speed_dps">300.0</param>
                 <param name="power_mw">8000</param>
                 <param name="hold_power_mw">8000</param>
