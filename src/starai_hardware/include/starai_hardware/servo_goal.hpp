@@ -71,6 +71,24 @@ inline ServoGoal compute_servo_goal(
   return {goal_deg, std::clamp(speed, min_speed_dps, max_speed_dps)};
 }
 
+// The goal with a joint's gravity trim (servo degrees). The trim only shifts where the servo is
+// aimed; the speed law closes the gap between the setpoint and the servo's own reading,
+// untrimmed. A loaded joint rests ON its setpoint with its goal trim_deg away -- that is what the
+// trim is for -- so a trimmed reading would put it trim_deg "ahead", and the correction would
+// brake every move's start by trim_deg / correction_time: at a slow move down to min_speed, the
+// servo standing still until the setpoint has run away, then jumping (#345 in
+// hcltech-robotics/manipulation_ws; joint3 of a Viola, trim -0.76 deg: -7.6 deg/s against a
+// 4.2 deg/s cruise).
+inline ServoGoal compute_trimmed_servo_goal(
+  double q, double v, double measured_deg, double trim_deg, const JointMap & m, double lead,
+  double correction_time, double min_speed_dps, double max_speed_dps, double min_lead_deg = 0.0)
+{
+  ServoGoal g = compute_servo_goal(
+    q, v, measured_deg, m, lead, correction_time, min_speed_dps, max_speed_dps, min_lead_deg);
+  g.goal_deg += trim_deg;
+  return g;
+}
+
 // One step of the gravity trim (servo degrees). While a joint holds still, the trim moves
 // toward the remaining error (setpoint - measured) with time constant `trim_time`, so a
 // loaded joint ends where it was commanded instead of where it sags to. Errors within

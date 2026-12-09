@@ -217,3 +217,41 @@ TEST(ServoGoal, MinLeadStaysInsideTheLimitsAndFollowsAMirroredJoint)
   const auto gm = compute_servo_goal(qm, vm, set_m, mirrored, kLead, kLead, 2.0, 360.0, 1.0);
   EXPECT_NEAR(gm.goal_deg - set_m, -1.0, 1e-9);
 }
+
+TEST(ServoGoal, TrimDoesNotBrakeAMovesStart)
+{
+  // #345 in hcltech-robotics/manipulation_ws, joint3 of a Viola at a slow move's first cycle:
+  // the loaded joint rests on its setpoint with a trim of -0.76 deg; the setpoint starts at
+  // 4.2 deg/s. The move starts at the setpoint's own speed, not at the minimum speed.
+  using starai_hardware::compute_trimmed_servo_goal;
+  const double q = 0.5, v = 4.2 * kDeg, trim = -0.76, lead = 0.1, corr = 0.1;
+  const auto g =
+    compute_trimmed_servo_goal(q, v, q / kDeg, trim, kArm, lead, corr, 2.0, 300.0);
+  EXPECT_NEAR(g.speed_dps, 4.2, 1e-9);
+  EXPECT_NEAR(g.goal_deg, (q + v * lead) / kDeg + trim, 1e-9);  // the trim shifts the goal
+  // The old call -- the reading shifted by the trim -- braked it down to the floor.
+  const auto old = compute_servo_goal(q, v, q / kDeg - trim, kArm, lead, corr, 2.0, 300.0);
+  EXPECT_DOUBLE_EQ(old.speed_dps, 2.0);
+}
+
+TEST(ServoGoal, TrimmedJointStillCorrectsItsRealLag)
+{
+  // With a trim, a servo truly behind its setpoint speeds up and one ahead slows down, as
+  // without: the gap is the setpoint against the reading.
+  using starai_hardware::compute_trimmed_servo_goal;
+  const double q = 0.5, v = 4.2 * kDeg, trim = -0.76, lead = 0.1, corr = 0.1;
+  const auto on = compute_trimmed_servo_goal(q, v, q / kDeg, trim, kArm, lead, corr, 2.0, 300.0);
+  const auto behind =
+    compute_trimmed_servo_goal(q, v, q / kDeg - 0.3, trim, kArm, lead, corr, 2.0, 300.0);
+  const auto ahead =
+    compute_trimmed_servo_goal(q, v, q / kDeg + 0.1, trim, kArm, lead, corr, 2.0, 300.0);
+  EXPECT_NEAR(behind.speed_dps, 4.2 + 3.0, 1e-9);
+  EXPECT_NEAR(ahead.speed_dps, 4.2 - 1.0, 1e-9);
+  EXPECT_GT(behind.speed_dps, on.speed_dps);
+  EXPECT_DOUBLE_EQ(behind.goal_deg, on.goal_deg);
+  // No trim: the same law as compute_servo_goal.
+  const auto plain = compute_servo_goal(q, v, q / kDeg - 0.3, kArm, lead, corr, 2.0, 300.0);
+  const auto zero = compute_trimmed_servo_goal(q, v, q / kDeg - 0.3, 0.0, kArm, lead, corr, 2.0, 300.0);
+  EXPECT_DOUBLE_EQ(zero.speed_dps, plain.speed_dps);
+  EXPECT_DOUBLE_EQ(zero.goal_deg, plain.goal_deg);
+}

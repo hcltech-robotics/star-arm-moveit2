@@ -714,14 +714,15 @@ void FashionStarSystem::fill_targets(double period_s, Clock::time_point now)
     }
 
     // Aim ahead of the setpoint so the servo is still cruising when the next frame arrives.
-    // Step-commanded joints (grippers) close the whole gap quickly. The trim shifts goal and
-    // measurement alike, so the speed law sees the trimmed gap.
-    const ServoGoal g = compute_servo_goal(
-      q, v, j.servo_deg - j.trim_deg, map, lead,
+    // Step-commanded joints (grippers) close the whole gap quickly. The trim shifts the goal
+    // only: the speed law sees the setpoint against the servo's own reading
+    // (compute_trimmed_servo_goal says why).
+    const ServoGoal g = compute_trimmed_servo_goal(
+      q, v, j.servo_deg, j.trim_deg, map, lead,
       j.feedforward ? params_.correction_time : lead, params_.min_speed_dps, j.max_speed_dps,
       j.feedforward ? params_.min_lead_deg : 0.0);
     double goal_deg =
-      clamp_to_limits(j.to_joint(g.goal_deg + j.trim_deg), map) / j.scale + j.offset_deg;
+      clamp_to_limits(j.to_joint(g.goal_deg), map) / j.scale + j.offset_deg;
     if (!j.feedforward) {
       const bool was_squeezing = j.squeeze.active;
       goal_deg = grip_squeeze(

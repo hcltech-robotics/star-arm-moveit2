@@ -71,7 +71,10 @@ Every control cycle (100 Hz by default):
   this cut the settled error to <= 0.2 deg (~2 mm at the gripper) without hunting. The
   trim is kept during the next move and re-converges at the next stop. It never pushes the
   goal past a joint limit, so a joint parked against a stop does not wind it up. Grippers
-  are not trimmed. It works from the servo's own encoder, so play in the gearbox after the encoder
+  are not trimmed. The trim shifts the goal only: the speed law compares the setpoint with the
+  servo's own reading, so a trimmed joint starts a move at its setpoint's speed (#345 in
+  hcltech-robotics/manipulation_ws: with the trimmed reading a slow move started at the minimum
+  speed and went stop-and-go). It works from the servo's own encoder, so play in the gearbox after the encoder
   (~0.5 deg on the Cello shoulder) is not corrected.
 
 The legacy driver sent each trajectory point as a "move in N ms" command with
